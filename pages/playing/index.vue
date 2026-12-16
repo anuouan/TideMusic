@@ -110,12 +110,54 @@
     <view class="tab-space"></view>
 
     <tab-bar current="playing" />
+
+    <!-- 听歌模式：左侧抽屉 -->
+    <view v-if="modeOpen" class="mode-mask" @click="closeMode"></view>
+    <view class="mode-drawer" :class="{ open: modeOpen }">
+      <view class="drawer-inner">
+        <view class="drawer-header">
+          <text class="drawer-title">听歌模式</text>
+        </view>
+
+        <view class="mode-vip-row">
+          <text class="vip-pill">VIP</text>
+          <text class="vip-desc">正在享受精准推荐</text>
+          <view class="together">
+            <view class="together-plus">+</view>
+            <text class="together-text">双人一起听</text>
+          </view>
+        </view>
+
+        <view class="presets">
+          <view
+            v-for="(name, i) in PRESETS"
+            :key="name"
+            class="preset"
+            :class="{ active: i === activePreset }"
+            @click="choosePreset(name, i)"
+          >
+            <text v-if="i === activePreset" class="preset-bars">|||</text>
+            <text>{{ name }}</text>
+          </view>
+        </view>
+
+        <scroll-view scroll-y class="mode-scroll" :show-scrollbar="false">
+          <view class="mode-grid">
+            <view v-for="m in allModes" :key="m.key" class="mode-item" @click="chooseMode(m)">
+              <image class="mode-item-icon" :src="'/static/modes/' + m.key + '.png'" mode="aspectFit" />
+              <text class="mode-item-name">{{ m.name }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue'
 import { useMarquee } from '@/composables/useMarquee'
+import { PRESETS, allModes } from '@/utils/modes'
 import { usePlayerStore } from '@/stores/player'
 import { formatDuration } from '@/utils/format'
 
@@ -204,7 +246,26 @@ const onSeek = (e) => {
 }
 const toast = (title) => uni.showToast({ title, icon: 'none' })
 const goSearch = () => uni.navigateTo({ url: '/packageSearch/pages/search/index' })
-const openMode = () => uni.navigateTo({ url: '/packageStatic/pages/mode/index' })
+
+// 听歌模式抽屉
+const modeOpen = ref(false)
+const activePreset = ref(0)
+
+const openMode = () => {
+  modeOpen.value = true
+}
+const closeMode = () => {
+  modeOpen.value = false
+}
+const choosePreset = (name, i) => {
+  activePreset.value = i
+  closeMode()
+  uni.showToast({ title: `已为你开启${name}`, icon: 'none' })
+}
+const chooseMode = (m) => {
+  closeMode()
+  uni.showToast({ title: `已选择「${m.name}」`, icon: 'none' })
+}
 </script>
 
 <style scoped>
@@ -547,5 +608,162 @@ const openMode = () => uni.navigateTo({ url: '/packageStatic/pages/mode/index' }
 .tab-space {
   height: calc(112rpx + env(safe-area-inset-bottom));
   flex-shrink: 0;
+}
+
+/* ---------- 听歌模式抽屉 ---------- */
+.mode-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1000;
+}
+
+.mode-drawer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 83.33%;
+  z-index: 1001;
+  transform: translateX(-105%);
+  transition: transform 0.28s ease;
+  background: linear-gradient(180deg, #3b2028 0%, #2a141b 55%, #1c0f14 100%);
+  border-radius: 0 32rpx 32rpx 0;
+  overflow: hidden;
+}
+
+.mode-drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24rpx;
+  padding-top: var(--status-bar-height);
+}
+
+/* 与播放页 header 相同的上间距 */
+.drawer-header {
+  height: 92rpx;
+  margin-top: 30rpx;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.drawer-title {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 700;
+}
+
+.mode-vip-row {
+  display: flex;
+  align-items: center;
+  margin-top: 6rpx;
+  flex-shrink: 0;
+}
+
+.vip-pill {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #23305e;
+  background: #dfe6ff;
+  border-radius: 8rpx;
+  padding: 4rpx 12rpx;
+}
+
+.vip-desc {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.together {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.together-plus {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.together-text {
+  margin-top: 4rpx;
+  font-size: 18rpx;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.presets {
+  margin-top: 24rpx;
+  flex-shrink: 0;
+}
+
+.preset {
+  height: 92rpx;
+  border-radius: 20rpx;
+  margin-bottom: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.preset.active {
+  background: #ffffff;
+  color: #1a1420;
+}
+
+.preset-bars {
+  margin-right: 10rpx;
+  font-size: 26rpx;
+  color: #1a1420;
+}
+
+.mode-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6rpx;
+}
+
+.mode-grid {
+  display: flex;
+  flex-wrap: wrap;
+  padding-bottom: 80rpx;
+}
+
+.mode-item {
+  width: 33.333%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22rpx 0;
+}
+
+.mode-item-icon {
+  width: 60rpx;
+  height: 60rpx;
+}
+
+.mode-item-name {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
 }
 </style>

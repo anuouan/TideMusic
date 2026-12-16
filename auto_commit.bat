@@ -158,13 +158,13 @@ REM jzhk add start
 
 :Pull
 
-echo [3/4] 拉取远程更新 (git pull origin master --rebase)...
+echo [3/4] 拉取远程更新 (git pull --rebase)...
 
 REM jzhk add end
 
-REM echo [3/3] 拉取远程更新 (git pull origin master --rebase)...
+REM echo [3/3] 拉取远程更新 (git pull --rebase)...
 
-git pull origin master --rebase
+git pull --rebase
 
 if errorlevel 1 (
 
