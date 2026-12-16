@@ -1,0 +1,157 @@
+{
+  "easycom": {
+    "autoscan": true
+  },
+  "pages": [
+    {
+      "path": "pages/discovery/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/square/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/playing/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/library/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/me/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "packageDetail",
+      "pages": [
+        {
+          "path": "pages/playlist/detail",
+          "style": {
+            "navigationBarTitleText": "歌单",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/album/detail",
+          "style": {
+            "navigationBarTitleText": "专辑",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/artist/detail",
+          "style": {
+            "navigationBarTitleText": "歌手",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packageSearch",
+      "pages": [
+        {
+          "path": "pages/search/index",
+          "style": {
+            "navigationBarTitleText": "搜索",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/search/result",
+          "style": {
+            "navigationBarTitleText": "搜索结果",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packageUser",
+      "pages": [
+        {
+          "path": "pages/history/index",
+          "style": {
+            "navigationBarTitleText": "历史播放",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/download/index",
+          "style": {
+            "navigationBarTitleText": "下载",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/liked/index",
+          "style": {
+            "navigationBarTitleText": "我喜欢的",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/login/index",
+          "style": {
+            "navigationBarTitleText": "登录",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packageStatic",
+      "pages": [
+        {
+          "path": "pages/mode/index",
+          "style": {
+            "navigationBarTitleText": "模式选择",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/vip/index",
+          "style": {
+            "navigationBarTitleText": "会员",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/community/index",
+          "style": {
+            "navigationBarTitleText": "社区",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/ai/index",
+          "style": {
+            "navigationBarTitleText": "AI",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "TideMusic",
+    "navigationBarBackgroundColor": "#121212",
+    "backgroundColor": "#121212",
+    "enablePullDownRefresh": false
+  }
+}
