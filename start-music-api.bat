@@ -25,13 +25,13 @@ if not exist "%API_DIR%\node_modules" (
 cd /d "%API_DIR%"
 
 set "HOST=0.0.0.0"
-set "PORT=3000"
+set "PORT=3001"
 
 echo ========== NetEase 音乐 API ==========
 echo 目录: %API_DIR%
-echo 监听: http://0.0.0.0:3000
-echo 本机: http://127.0.0.1:3000
-echo USB 真机: 先跑 start-device-debug.bat，手机访问 http://127.0.0.1:3000
+echo 监听: http://0.0.0.0:3001
+echo 本机: http://127.0.0.1:3001
+echo USB 真机: 先跑 start-device-debug.bat，手机访问 http://127.0.0.1:3001
 echo.
 echo 关闭此窗口即停止服务。
 echo.

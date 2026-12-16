@@ -12,7 +12,7 @@
 
 ```bash
 cd music-api
-HOST=0.0.0.0 PORT=3000 npm start
+HOST=0.0.0.0 PORT=3001 npm start
 ```
 
 ### 2. 真机调试（USB 反向代理，推荐）
@@ -22,10 +22,10 @@ HOST=0.0.0.0 PORT=3000 npm start
 它等价于：
 
 ```bash
-adb reverse tcp:3000 tcp:3000
+adb reverse tcp:3001 tcp:3001
 ```
 
-这样手机访问 `http://127.0.0.1:3000` 就能连到电脑上的音乐源，**不依赖 WiFi**。
+这样手机访问 `http://127.0.0.1:3001` 就能连到电脑上的音乐源，**不依赖 WiFi**。
 
 > 拔插 USB / 重启 adb 后需要重新执行。
 
@@ -39,8 +39,8 @@ adb reverse tcp:3000 tcp:3000
 
 | 场景 | baseApi |
 |---|---|
-| App 真机（USB） | `http://127.0.0.1:3000` |
-| H5 / 微信开发者工具 | `http://192.168.5.26:3000` |
+| App 真机（USB） | `http://127.0.0.1:3001` |
+| H5 / 微信开发者工具 | `http://192.168.5.26:3001` |
 | 小程序真机 | 需 HTTPS + ICP 备案域名 |
 
 ## 目录结构

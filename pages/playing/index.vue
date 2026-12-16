@@ -1,231 +1,551 @@
 <template>
   <view class="page">
-    <page-header title="模式选择" :show-back="false">
-      <template #right>
-        <text class="search" @click="goSearch">🔍</text>
-      </template>
-    </page-header>
-
-    <view class="cover-wrap">
-      <view class="cover" :class="{ paused: !player.state.playing }">
-        <text class="cover-text">{{ player.current.value?.name || 'TideMusic' }}</text>
+    <!-- 顶部：模式选择 + 金币 + 搜索 -->
+    <view class="header">
+      <view class="menu-left" @click="openMode">
+        <text class="ico menu-icon">{{ ICON.menu }}</text>
+        <text class="menu-text">模式选择</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-right">
+        <view class="coin" @click="toast('金币功能未开放')">
+          <text class="ico coin-icon">{{ ICON.coin }}</text>
+        </view>
+        <text class="ico search-icon" @click="goSearch">{{ ICON.search }}</text>
       </view>
     </view>
 
-    <view class="info">
-      <text class="song">{{ player.current.value?.name || '暂无播放' }}</text>
-      <text class="artist">
-        {{ player.current.value ? artistsText(player.current.value) : '从发现页选择一首歌' }}
-      </text>
+    <!-- 封面（等宽自适应，高度受限幅） -->
+    <view class="cover-box" @click="togglePlay">
+      <image class="cover" :src="song.cover" mode="aspectFill" />
     </view>
 
-    <view class="lyric">
-      <text class="line dim">才会毫无保留将一切都给你</text>
-      <text class="line active">你真的爱过我吗</text>
-      <text class="line dim">晚风微醺</text>
+    <!-- 歌词 -->
+    <view class="lyrics">
+      <text class="lyric-line active">{{ song.lyrics[0] }}</text>
+      <text class="lyric-line">{{ song.lyrics[1] }}</text>
     </view>
 
-    <view class="progress-row">
-      <text class="time">{{ formatDuration(player.state.elapsed) }}</text>
+    <!-- 弹性留白：小屏自动压缩，大屏撑开 -->
+    <view class="flex-gap"></view>
+
+    <!-- 歌曲信息 -->
+    <view class="track">
+      <view class="track-title-row">
+        <view class="track-title-wrap">
+          <view class="track-title-track" :class="{ scrolling: titleScroll }" :style="titleStyle">
+            <text class="track-title">{{ song.name }}</text>
+            <text v-if="titleScroll" class="track-title clone">{{ song.name }}</text>
+          </view>
+        </view>
+        <view class="tag-row">
+          <text v-for="t in song.tags" :key="t" class="tag">{{ t }}</text>
+        </view>
+      </view>
+      <view class="artist-row">
+        <view class="artist-wrap">
+          <view class="artist-track" :class="{ scrolling: artistScroll }" :style="artistStyle">
+            <view class="artist-names">
+              <template v-for="(name, i) in song.artists" :key="i">
+                <text class="artist">{{ name }}</text>
+                <view v-if="i < song.artists.length - 1" class="artist-sep"></view>
+              </template>
+            </view>
+            <view v-if="artistScroll" class="artist-names clone">
+              <template v-for="(name, i) in song.artists" :key="'c' + i">
+                <text class="artist">{{ name }}</text>
+                <view v-if="i < song.artists.length - 1" class="artist-sep"></view>
+              </template>
+            </view>
+          </view>
+        </view>
+        <view class="follow" @click="toast('已关注')">关注</view>
+      </view>
+    </view>
+
+    <!-- 操作栏 -->
+    <view class="actions">
+      <view class="action" @click="toggleLike">
+        <view class="act-col">
+          <text class="ico act-icon" :class="{ liked }">{{ liked ? ICON.heartFilled : ICON.heart }}</text>
+          <text class="act-count">{{ song.likeCount }}</text>
+        </view>
+      </view>
+      <view class="action" @click="toast('评论功能待接入')">
+        <view class="act-col">
+          <text class="ico act-icon">{{ ICON.comment }}</text>
+          <text class="act-count">{{ song.commentCount }}</text>
+        </view>
+      </view>
+      <view class="action" @click="toast('分享功能待接入')">
+        <view class="act-col">
+          <text class="ico act-icon">{{ ICON.share }}</text>
+          <text class="act-count">{{ song.shareCount }}</text>
+        </view>
+      </view>
+      <view class="action more" @click="toast('更多操作待接入')">
+        <view class="more-dots">
+          <view class="dot"></view>
+          <view class="dot"></view>
+          <view class="dot"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 进度 -->
+    <view class="seek-row">
       <slider
-        class="slider"
-        :value="player.percent.value"
-        block-size="12"
+        class="seek"
+        :value="percent"
+        block-size="10"
         activeColor="#ffffff"
         backgroundColor="rgba(255,255,255,0.25)"
         @changing="onChanging"
         @change="onSeek"
       />
-      <text class="time">{{ formatDuration(player.state.duration) }}</text>
+      <text class="seek-hint" @click="toast('音质设置待接入')">高音质畅听 ›</text>
     </view>
 
-    <view class="controls">
-      <text class="mode-btn" @click="player.cycleMode()">{{ modeIcon }}</text>
-      <text class="btn" @click="player.prev()">⏮</text>
-      <view class="play-btn" @click="player.toggle()">
-        <text class="play-icon">{{ player.state.playing ? '❚❚' : '▶' }}</text>
-      </view>
-      <text class="btn" @click="player.next()">⏭</text>
-      <text class="mode-btn" @click="showList">☰</text>
-    </view>
+    <!-- 给固定 tabbar 留位 -->
+    <view class="tab-space"></view>
 
-    <view class="bottom-space"></view>
     <tab-bar current="playing" />
   </view>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { computed, ref, watch, onMounted } from 'vue'
+import { useMarquee } from '@/composables/useMarquee'
 import { usePlayerStore } from '@/stores/player'
-import { artistsText, formatDuration } from '@/utils/format'
+import { formatDuration } from '@/utils/format'
 
 const player = usePlayerStore()
 
-const modeIcon = computed(
-  () => ({ order: '🔁', single: '🔂', shuffle: '🔀' })[player.state.mode] || '🔁'
-)
-
-const onChanging = (e) => {
-  // 拖动时只更新显示，松手才 seek
-  player.state.elapsed = (e.detail.value / 100) * player.state.duration
-}
-const onSeek = (e) => player.seekPercent(e.detail.value)
-
-const goSearch = () => uni.navigateTo({ url: '/packageSearch/pages/search/index' })
-const showList = () => {
-  const n = player.state.queue.length
-  uni.showToast({ title: n ? `播放列表 ${n} 首（待实现）` : '播放列表为空', icon: 'none' })
+// 汽水官方 iconfont 码点
+const cp = (hex) => String.fromCharCode(hex)
+const ICON = {
+  coin: cp(0xe8f2),
+  search: cp(0xe63d),
+  heart: cp(0xe8e3),
+  heartFilled: cp(0xe825),
+  comment: cp(0xe8bf),
+  share: cp(0xe7fb),
+  more: cp(0xe631),
+  menu: cp(0xe6ee)
 }
 
-// 若从歌单页跳来，队列已在 store 中；否则尝试恢复本地队列
-onLoad((q) => {
-  if (q?.id) {
-    // 单曲进入（预留）
+// 无真实歌曲时的演示数据（与设计稿一致）
+const demo = {
+  name: '乌云会散开',
+  artists: ['江砚歌', '伍十六', '落日色差'],
+  badge: '姜可可',
+  cover: '/static/demo/cover.jpg',
+  tags: ['VIP', '极高', '音效'],
+  lyrics: ['破茧后才能起舞', '天空不会一直阴霾 乌云会散开'],
+  likeCount: '6w+',
+  commentCount: '200',
+  shareCount: '2236'
+}
+
+const liked = ref(false)
+const draggingPercent = ref(null)
+
+const song = computed(() => {
+  const cur = player.current.value
+  if (!cur) return demo
+  return {
+    ...demo,
+    name: cur.name || demo.name,
+    artists:
+      (cur.ar || []).map((a) => a.name).filter(Boolean).length > 0
+        ? (cur.ar || []).map((a) => a.name).filter(Boolean)
+        : demo.artists,
+    cover: cur.al?.picUrl || demo.cover
   }
 })
+
+// 文本超长滚动：标题最大 2/3，歌手最大 3/4
+const {
+  scrolling: titleScroll,
+  style: titleStyle,
+  measure: measureTitle
+} = useMarquee('.track-title-wrap', '.track-title-track', { speed: 40 })
+
+const {
+  scrolling: artistScroll,
+  style: artistStyle,
+  measure: measureArtist
+} = useMarquee('.artist-wrap', '.artist-track', { speed: 40 })
+
+const measureTexts = () => {
+  measureTitle()
+  measureArtist()
+}
+
+watch(() => song.value.name + '|' + song.value.artists.join('/'), measureTexts)
+onMounted(measureTexts)
+
+const percent = computed(() =>
+  draggingPercent.value !== null
+    ? draggingPercent.value
+    : Math.round(player.percent.value)
+)
+
+const togglePlay = () => player.toggle()
+const toggleLike = () => {
+  liked.value = !liked.value
+}
+const onChanging = (e) => {
+  draggingPercent.value = e.detail.value
+}
+const onSeek = (e) => {
+  player.seekPercent(e.detail.value)
+  draggingPercent.value = null
+}
+const toast = (title) => uni.showToast({ title, icon: 'none' })
+const goSearch = () => uni.navigateTo({ url: '/packageSearch/pages/search/index' })
+const openMode = () => uni.navigateTo({ url: '/packageStatic/pages/mode/index' })
 </script>
 
 <style scoped>
 .page {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #3a1f2a 0%, #1a1016 45%, #121212 100%);
-  padding: 0 32rpx;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  padding: 0 40rpx;
+  padding-top: var(--status-bar-height);
+  overflow: hidden;
+  background: linear-gradient(180deg, #1c2529 0%, #16181a 45%, #121212 100%);
 }
 
-.search {
-  font-size: 36rpx;
-}
-
-.cover-wrap {
-  margin-top: 40rpx;
-  display: flex;
-  justify-content: center;
-}
-
-.cover {
-  width: 480rpx;
-  height: 480rpx;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #4a2636, #241420);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: spin 24s linear infinite;
-  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.5);
-}
-
-.cover.paused {
-  animation-play-state: paused;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.cover-text {
-  width: 70%;
-  text-align: center;
-  font-size: 30rpx;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.info {
-  margin-top: 44rpx;
-  text-align: center;
-}
-
-.song {
-  display: block;
-  font-size: 38rpx;
-  color: #fff;
-  font-weight: 600;
-}
-
-.artist {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.lyric {
-  margin-top: 40rpx;
-  text-align: center;
-  min-height: 150rpx;
-}
-
-.line {
-  display: block;
-  font-size: 28rpx;
-  line-height: 2;
-}
-
-.line.dim {
-  color: rgba(255, 255, 255, 0.35);
-}
-
-.line.active {
-  color: #fff;
-  font-size: 32rpx;
-  font-weight: 600;
-}
-
-.progress-row {
-  display: flex;
-  align-items: center;
-  margin-top: 20rpx;
-}
-
-.slider {
-  flex: 1;
-  margin: 0 16rpx;
-}
-
-.time {
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.6);
-  width: 80rpx;
-  text-align: center;
-}
-
-.controls {
+/* ---------- 顶部 ---------- */
+.header {
+  height: 92rpx;
+  margin-top: 30rpx;   /* 与状态栏拉开一点距离 */
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 36rpx;
+  flex-shrink: 0;
 }
 
-.btn {
-  font-size: 48rpx;
-  color: #fff;
-}
-
-.mode-btn {
-  font-size: 34rpx;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.play-btn {
-  width: 120rpx;
-  height: 120rpx;
-  border-radius: 50%;
-  background: #fff;
+.menu-left {
   display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.menu-icon {
+  font-size: 40rpx;
+  color: #fff;
+  margin-right: 16rpx;
+}
+
+.menu-text {
+  font-size: 40rpx;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.menu-arrow {
+  font-size: 34rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-left: 8rpx;
+}
+
+.menu-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.coin {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+}
+
+.coin-icon {
+  font-size: 40rpx;
+  color: #e8c27a;
+}
+
+.search-icon {
+  font-size: 44rpx;
+  color: #ffffff;
+}
+
+/* ---------- 封面 ---------- */
+.cover-box {
+  position: relative;
+  width: 100%;
+  height: min(calc(100vw - 80rpx), 46vh);
+  border-radius: 20rpx;
+  overflow: hidden;
+  flex-shrink: 1;
+  margin-top: 30rpx;   /* 与顶部 header 上方的间距保持一致 */
+  background: #1b2225;
+}
+
+.cover {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 歌词 ---------- */
+.lyrics {
+  margin-top: 24rpx;
+  padding: 56rpx 0;
+  flex-shrink: 0;
+}
+
+.lyric-line {
+  display: block;
+  font-size: 40rpx;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lyric-line.active {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.flex-gap {
+  flex: 1;
+  min-height: 16rpx;
+}
+
+/* ---------- 歌曲信息 ---------- */
+.track {
+  flex-shrink: 0;
+}
+
+.track-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 标题宽度自适应内容；最大占屏幕 2/3，超出才滚动 */
+.track-title-wrap {
+  flex: 0 0 auto;
+  max-width: 66.67%;
+  overflow: hidden;
+}
+
+.track-title-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.track-title-track.scrolling {
+  animation: marquee var(--dur) linear infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--dist)); }
+}
+
+.track-title {
+  flex-shrink: 0;
+  font-size: 46rpx;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 第二份副本，用于无缝衔接 */
+.track-title.clone {
+  margin-left: 80rpx;
+}
+
+.tag-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  margin-left: 16rpx;
+  white-space: nowrap;
+}
+
+.tag {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 6rpx;
+  padding: 6rpx 12rpx;
+  margin-right: 10rpx;
+}
+
+.artist-row {
+  display: flex;
+  align-items: center;
+  margin-top: 16rpx;
+  min-width: 0;
+}
+
+/* 歌手宽度自适应；最多占屏幕 3/4，超出滚动 */
+.artist-wrap {
+  flex: 0 0 auto;
+  max-width: 75%;
+  overflow: hidden;
+}
+
+.artist-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.artist-track.scrolling {
+  animation: marquee var(--dur) linear infinite;
+}
+
+.artist-names {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.artist-names.clone {
+  margin-left: 80rpx;
+}
+
+.artist {
+  flex-shrink: 0;
+  font-size: 32rpx;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+
+/* 多歌手之间的竖线 */
+.artist-sep {
+  flex-shrink: 0;
+  width: 2rpx;
+  height: 24rpx;
+  background: rgba(255, 255, 255, 0.35);
+  margin: 0 14rpx;
+}
+
+.follow {
+  margin-left: 16rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.8);
+  border: 1rpx solid rgba(255, 255, 255, 0.35);
+  border-radius: 8rpx;
+  padding: 4rpx 16rpx;
+  flex-shrink: 0;
+}
+
+/* ---------- 操作栏 ---------- */
+.actions {
+  display: flex;
+  align-items: center;
+  height: 132rpx;
+  flex-shrink: 0;
+}
+
+/* 左侧三个图标：固定窄间距排列，不参与整行等分 */
+.action {
+  position: relative;
+  flex: none;
+  width: 160rpx;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* 图标 + 文字为一列：列宽 = 图标宽，文字因此居中在图标正下方 */
+.act-col {
+  width: 62rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.act-col.small {
+  width: 44rpx;
+}
+
+.act-icon {
+  font-size: 62rpx;
+  color: #ffffff;
+}
+
+.act-icon.liked {
+  /* 点赞态：主题红 */
+  color: #e0455a;
+}
+
+.act-count {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+
+/* 更多：靠右 */
+/* 更多：单独靠最右，不参与左侧排列 */
+.action.more {
+  flex: none;
+  width: 64rpx;
+  margin-left: auto;
+  justify-content: center;
+}
+
+/* 更多：三个圆点，间距和粗细可单独调 */
+.more-dots {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
-.play-icon {
-  font-size: 44rpx;
-  color: #1a1420;
+.dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  margin: 6rpx 0;   /* 上下间隔 */
 }
 
-.bottom-space {
-  height: 200rpx;
+
+
+/* ---------- 进度 ---------- */
+.seek-row {
+  display: flex;
+  align-items: center;
+  height: 92rpx;
+  flex-shrink: 0;
+}
+
+.seek {
+  flex: 1;
+  margin-right: 20rpx;
+}
+
+.seek-hint {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ---------- 底部占位 ---------- */
+.tab-space {
+  height: calc(112rpx + env(safe-area-inset-bottom));
+  flex-shrink: 0;
 }
 </style>

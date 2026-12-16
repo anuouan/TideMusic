@@ -2,8 +2,12 @@
   <view class="tab-bar-wrap">
     <!-- 中央播放键：上浮圆形按钮 -->
     <view class="center-btn" :class="{ loading: player.state.loading }" @click="onCenter">
-      <text class="center-icon">{{ player.state.playing ? '❚❚' : '▶' }}</text>
-      <view v-if="player.state.playing && player.percent.value > 0" class="ring" :style="{ '--p': player.percent.value + '%' }"></view>
+      <text class="ico center-icon">{{ player.state.playing ? ICON.pause : ICON.play }}</text>
+      <view
+        v-if="player.state.playing && player.percent.value > 0"
+        class="ring"
+        :style="{ '--p': player.percent.value + '%' }"
+      ></view>
     </view>
 
     <view class="tab-bar">
@@ -15,7 +19,7 @@
         @click="onTap(item)"
       >
         <template v-if="!item.center">
-          <image class="icon" :src="item.key === current ? item.iconOn : item.iconOff" mode="aspectFit" />
+          <text class="ico tab-ico" :class="{ on: item.key === current }">{{ item.icon }}</text>
           <text class="label" :class="{ on: item.key === current }">{{ item.label }}</text>
         </template>
       </view>
@@ -34,12 +38,21 @@ const props = defineProps({
 
 const player = usePlayerStore()
 
+// 图标码点来自汽水音乐官方 iconfont（static/fonts/iconfont.ttf）
+const cp = (hex) => String.fromCharCode(hex)
+
+const ICON = {
+  // 汽水原版：圆形+播放 / 圆形+暂停
+  play: cp(0xe68d),
+  pause: cp(0xe68c)
+}
+
 const items = [
-  { key: 'discovery', label: '发现', iconOff: '/static/tab/discovery.png', iconOn: '/static/tab/discovery-on.png' },
-  { key: 'square', label: '广场', iconOff: '/static/tab/square.png', iconOn: '/static/tab/square-on.png' },
+  { key: 'discovery', label: '发现', icon: cp(0xe8b7) },
+  { key: 'square', label: '广场', icon: cp(0xe753) },
   { key: 'playing', center: true },
-  { key: 'library', label: '歌单', iconOff: '/static/tab/library.png', iconOn: '/static/tab/library-on.png' },
-  { key: 'me', label: '我的', iconOff: '/static/tab/me.png', iconOn: '/static/tab/me-on.png' }
+  { key: 'library', label: '歌单', icon: cp(0xe82d) },
+  { key: 'me', label: '我的', icon: cp(0xe87d) }
 ]
 
 const onTap = (item) => {
@@ -83,13 +96,17 @@ const onCenter = () => {
   pointer-events: none;
 }
 
-.icon {
-  width: 46rpx;
-  height: 46rpx;
+.tab-ico {
+  font-size: 44rpx;
+  color: #8a8a8a;
+}
+
+.tab-ico.on {
+  color: #ffffff;
 }
 
 .label {
-  margin-top: 4rpx;
+  margin-top: 6rpx;
   font-size: 20rpx;
   color: #8a8a8a;
   line-height: 1.2;
@@ -102,16 +119,13 @@ const onCenter = () => {
 .center-btn {
   position: absolute;
   left: 50%;
-  top: -44rpx;
+  bottom: 0;              /* 贴底：按钮底部与屏幕底部不留空间 */
   transform: translateX(-50%);
-  width: 116rpx;
-  height: 116rpx;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #ffffff, #e6e0e8);
+  width: 120rpx;
+  height: 120rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.45);
   z-index: 10;
 }
 
@@ -124,9 +138,8 @@ const onCenter = () => {
 }
 
 .center-icon {
-  font-size: 40rpx;
-  color: #1a1420;
-  line-height: 1;
+  font-size: 120rpx;
+  color: #ffffff;
 }
 
 .ring {
@@ -139,6 +152,7 @@ const onCenter = () => {
 }
 
 .safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
+  /* 按需求取消底部安全区留白，让底栏完全贴底 */
+  padding-bottom: 0;
 }
 </style>
