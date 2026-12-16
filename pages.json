@@ -4,6 +4,12 @@
   },
   "pages": [
     {
+      "path": "pages/playing/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/discovery/index",
       "style": {
         "navigationStyle": "custom"
@@ -11,12 +17,6 @@
     },
     {
       "path": "pages/square/index",
-      "style": {
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages/playing/index",
       "style": {
         "navigationStyle": "custom"
       }
