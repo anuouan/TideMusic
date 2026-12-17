@@ -49,7 +49,7 @@ const ICON = {
 
 const items = [
   { key: 'discovery', label: '发现', icon: cp(0xe8b7) },
-  { key: 'square', label: '广场', icon: cp(0xe753) },
+  { key: 'square', label: '视频', icon: cp(0xe753) },
   { key: 'playing', center: true },
   { key: 'library', label: '歌单', icon: cp(0xe82d) },
   { key: 'me', label: '我的', icon: cp(0xe87d) }
